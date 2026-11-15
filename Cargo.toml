@@ -1,9 +1,22 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+default-members = ["crates/gallery"]
 
 [workspace.package]
 version = "0.0.0"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
+
+[workspace.dependencies]
+bluebabel-ui-tokens = { path = "crates/tokens" }
+bluebabel-ui = { path = "crates/ui" }
+
+# GPUI reaches crates.io as `gpui-pre` snapshots of Zed's crate, and each
+# gpui-kit release pins one snapshot exactly. Both are named here with exact
+# versions that belong together, so a version bump is one edit and Cargo
+# resolves a single GPUI. gpui-kit without default features is GPUI, the
+# platform backend and gpui-base, without the styled component set.
+gpui = { package = "gpui-pre", version = "=0.3.12" }
+gpui-kit = { version = "=0.9.1", default-features = false }
