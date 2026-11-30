@@ -2,17 +2,18 @@
 pub(super) enum Sample {
     Headphones,
     Earbuds,
+    TravelHeadphones,
 }
 
 pub(super) struct SampleBattery {
     pub(super) label: &'static str,
-    pub(super) level: u8,
+    pub(super) level: Option<u8>,
 }
 
 impl Sample {
     pub(super) fn label(self) -> &'static str {
         match self {
-            Self::Headphones => "Headphones",
+            Self::Headphones | Self::TravelHeadphones => "Headphones",
             Self::Earbuds => "Earbuds",
         }
     }
@@ -21,23 +22,27 @@ impl Sample {
         match self {
             Self::Headphones => "Headset 01",
             Self::Earbuds => "Earbuds 01",
+            Self::TravelHeadphones => "Travel headset",
         }
     }
 
     pub(super) fn modes(self) -> &'static [Mode] {
         match self {
-            Self::Headphones => &[Mode::Off, Mode::NoiseCancelling, Mode::Ambient],
+            Self::Headphones | Self::TravelHeadphones => {
+                &[Mode::Off, Mode::NoiseCancelling, Mode::Ambient]
+            }
             Self::Earbuds => &[Mode::NoiseCancelling, Mode::Ambient, Mode::Adaptive],
         }
     }
 
     pub(super) fn batteries(self) -> &'static [SampleBattery] {
         match self {
-            Self::Headphones => &[SampleBattery { label: "Headset", level: 82 }],
+            Self::Headphones => &[SampleBattery { label: "Headset", level: Some(82) }],
+            Self::TravelHeadphones => &[SampleBattery { label: "Headset", level: None }],
             Self::Earbuds => &[
-                SampleBattery { label: "Left", level: 82 },
-                SampleBattery { label: "Right", level: 76 },
-                SampleBattery { label: "Case", level: 45 },
+                SampleBattery { label: "Left", level: Some(82) },
+                SampleBattery { label: "Right", level: Some(76) },
+                SampleBattery { label: "Case", level: Some(45) },
             ],
         }
     }
@@ -70,10 +75,10 @@ pub(super) enum Response {
 
 pub(super) struct QuickControls {
     pub(super) sample: Sample,
-    pub(super) connected: bool,
+    connected: [bool; 3],
     pub(super) response: Response,
     pub(super) interrupted: Option<Mode>,
-    confirmed: [Mode; 2],
+    confirmed: [Mode; 3],
     pending: Option<(u64, Mode)>,
     next_reply: u64,
 }
@@ -82,10 +87,10 @@ impl Default for QuickControls {
     fn default() -> Self {
         Self {
             sample: Sample::Headphones,
-            connected: true,
+            connected: [true, true, false],
             response: Response::Immediate,
             interrupted: None,
-            confirmed: [Mode::Off, Mode::Ambient],
+            confirmed: [Mode::Off, Mode::Ambient, Mode::Off],
             pending: None,
             next_reply: 0,
         }
@@ -93,6 +98,10 @@ impl Default for QuickControls {
 }
 
 impl QuickControls {
+    pub(super) fn is_connected(&self, sample: Sample) -> bool {
+        self.connected[sample as usize]
+    }
+
     pub(super) fn confirmed(&self) -> Mode {
         self.confirmed[self.sample as usize]
     }
@@ -106,20 +115,22 @@ impl QuickControls {
             self.sample = sample;
             self.pending = None;
             self.interrupted = None;
-            self.connected = true;
         }
     }
 
     pub(super) fn set_connected(&mut self, connected: bool) {
-        if self.connected != connected {
+        if self.is_connected(self.sample) != connected {
             self.interrupted = self.pending.take().map(|(_, mode)| mode);
-            self.connected = connected;
+            self.connected[self.sample as usize] = connected;
         }
     }
 
     /// Returns the reply to schedule when this request needs a timer.
     pub(super) fn request(&mut self, mode: Mode) -> Option<u64> {
-        if !self.connected || !self.sample.modes().contains(&mode) || self.pending() == Some(mode) {
+        if !self.is_connected(self.sample)
+            || !self.sample.modes().contains(&mode)
+            || self.pending() == Some(mode)
+        {
             return None;
         }
         self.pending = None;
@@ -171,6 +182,24 @@ mod tests {
         assert_eq!(controls.confirmed(), Mode::Adaptive);
         controls.select_sample(Sample::Headphones);
         assert_eq!(controls.confirmed(), Mode::NoiseCancelling);
+    }
+
+    #[test]
+    fn selecting_a_device_preserves_its_connection_and_missing_battery_reading() {
+        let mut controls = QuickControls::default();
+        controls.set_connected(false);
+        controls.select_sample(Sample::TravelHeadphones);
+        assert!(!controls.is_connected(controls.sample));
+        assert_eq!(controls.sample.batteries()[0].level, None);
+        assert_eq!(controls.request(Mode::Ambient), None);
+        assert_eq!(controls.confirmed(), Mode::Off);
+        controls.set_connected(true);
+        controls.request(Mode::Ambient);
+        controls.select_sample(Sample::Headphones);
+        assert!(!controls.is_connected(controls.sample));
+        controls.select_sample(Sample::TravelHeadphones);
+        assert!(controls.is_connected(controls.sample));
+        assert_eq!(controls.confirmed(), Mode::Ambient);
     }
 
     #[test]

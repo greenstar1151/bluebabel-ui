@@ -5,7 +5,8 @@ mod model;
 use std::time::Duration;
 
 use bluebabel_ui::prelude::*;
-use bluebabel_ui::{Surface, Text};
+use bluebabel_ui::{Popover, Select, Surface, Text};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use self::model::{Mode, QuickControls, Response, Sample};
@@ -34,11 +35,33 @@ pub fn demo() -> Vec<Step> {
     steps.extend([reply, Step::Capture("interrupted")]);
     steps.extend(click("connection", 0.5));
     steps.push(Step::Capture("reconnected"));
-    steps.extend(click("sample", 0.75));
-    steps.push(Step::Capture("earbuds"));
+    steps.extend(click("sample", 0.5));
+    steps.extend([
+        Step::Capture("device-picker"),
+        Step::Key("down"),
+        Step::Key("enter"),
+        Step::Wait(200),
+        Step::Capture("earbuds"),
+    ]);
     steps.extend(click("response", 0.25));
     steps.extend(click("modes", 0.55));
     steps.extend([Step::Key("right"), Step::Wait(250), Step::Capture("earbuds-confirmed")]);
+    steps.extend(click("sample", 0.5));
+    steps.extend([
+        Step::Key("end"),
+        Step::Key("escape"),
+        Step::Wait(200),
+        Step::Capture("picker-cancelled"),
+        Step::Key("space"),
+        Step::Wait(100),
+        Step::Key("end"),
+        Step::Key("enter"),
+        Step::Wait(200),
+        Step::Capture("offline-device"),
+    ]);
+    steps.extend(click("sample", 0.5));
+    steps.extend(click("sample-name", 0.5));
+    steps.push(Step::Capture("picker-dismissed"));
     steps
 }
 
@@ -67,7 +90,7 @@ impl Page {
         let confirmed = controls.confirmed().label();
         if let Some(mode) = controls.interrupted {
             format!("No reply for {}. Last confirmed mode: {confirmed}.", mode.label())
-        } else if !controls.connected {
+        } else if !controls.is_connected(controls.sample) {
             format!("Last confirmed mode: {confirmed}")
         } else if let Some(mode) = controls.pending() {
             format!("Waiting for {}. Confirmed mode: {confirmed}.", mode.label())
@@ -80,8 +103,31 @@ impl Page {
         let controls = &self.controls;
         let sample = controls.sample;
         let space = cx.theme().tokens.spacing;
-        let batteries = BatteryRow::new().batteries(sample.batteries().iter().map(|part| {
-            let battery = Battery::new(part.label).level(part.level).stale(!controls.connected);
+        let connected = controls.is_connected(sample);
+        let readings = sample.batteries();
+        let has_reading = readings.iter().any(|part| part.level.is_some());
+        let battery_title = match (connected, has_reading) {
+            (_, false) => "Battery unavailable",
+            (false, true) => "Last known battery",
+            (true, true) => "Battery",
+        };
+        let reading_detail = match (sample, connected) {
+            (Sample::TravelHeadphones, _) => {
+                "This sample has no battery reading. A dash means the charge is unknown."
+            }
+            (_, false) => "These readings were recorded before the sample disconnected.",
+            (Sample::Earbuds, true) => {
+                "The left earbud, right earbud and charging case report their charge independently."
+            }
+            (Sample::Headphones, true) => "The headset reports one battery level in percent.",
+        };
+        let details = Popover::new(
+            "battery-info",
+            "Reading details",
+            Text::body(reading_detail).id("reading-detail").wrap(),
+        );
+        let batteries = BatteryRow::new().batteries(readings.iter().map(|part| {
+            let battery = Battery::new(part.label).level(part.level).stale(!connected);
             if sample == Sample::Earbuds { battery.label(part.label) } else { battery }
         }));
         let modes = ButtonGroup::new("noise-modes")
@@ -95,7 +141,7 @@ impl Page {
             .size(ControlSize::Compact)
             .full_width()
             .selected(controls.confirmed())
-            .disabled(!controls.connected)
+            .disabled(!connected)
             .on_change(cx.listener(|view, mode, _, cx| view.request(*mode, cx)));
         let status = self.mode_status();
         Surface::floating()
@@ -109,9 +155,12 @@ impl Page {
                 div()
                     .flex()
                     .flex_col()
-                    .child(Text::heading(sample.name()).id("sample-name"))
+                    .child(demo::target(
+                        "sample-name",
+                        Text::heading(sample.name()).id("sample-name"),
+                    ))
                     .child(
-                        Text::body(if controls.connected { "Connected" } else { "Disconnected" })
+                        Text::body(if connected { "Connected" } else { "Disconnected" })
                             .muted()
                             .id("connection-state"),
                     ),
@@ -122,12 +171,13 @@ impl Page {
                     .flex_col()
                     .gap(px(space.small))
                     .child(
-                        Text::title(if controls.connected {
-                            "Battery"
-                        } else {
-                            "Last known battery"
-                        })
-                        .id("battery-title"),
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .gap(px(space.small))
+                            .child(Text::title(battery_title).id("battery-title"))
+                            .child(details),
                     )
                     .child(batteries),
             )
@@ -143,7 +193,21 @@ impl Page {
                             .id("mode-status")
                             .role(Role::Status)
                             .aria_label(status.clone())
-                            .child(Text::body(status).muted().wrap()),
+                            .flex()
+                            .items_center()
+                            .gap(px(space.small))
+                            .when(controls.pending().is_some(), |row| {
+                                row.child(
+                                    LoadingIndicator::new(
+                                        "pending-indicator",
+                                        "Waiting for device",
+                                    )
+                                    .decorative(true),
+                                )
+                            })
+                            .child(
+                                div().min_w_0().flex_1().child(Text::body(status).muted().wrap()),
+                            ),
                     ),
             )
     }
@@ -151,15 +215,16 @@ impl Page {
     fn simulation(&self, cx: &mut Context<Self>) -> Div {
         let controls = &self.controls;
         let space = cx.theme().tokens.spacing;
-        let samples = ButtonGroup::new("sample-device")
-            .accessibility_label("Sample device")
-            .segments(
-                [Sample::Headphones, Sample::Earbuds]
-                    .map(|sample| Segment::new(sample, sample.label())),
-            )
+        let samples = Select::new("sample-device", "Sample device")
+            .options([Sample::Headphones, Sample::Earbuds, Sample::TravelHeadphones].map(
+                |sample| {
+                    let connection =
+                        if controls.is_connected(sample) { "Connected" } else { "Disconnected" };
+                    SelectOption::new(sample, sample.name())
+                        .description(format!("{} · {connection}", sample.label()))
+                },
+            ))
             .selected(controls.sample)
-            .size(ControlSize::Compact)
-            .segment_width(SegmentWidth::Equal)
             .full_width()
             .on_change(cx.listener(|view, sample, _, cx| {
                 view.controls.select_sample(*sample);
@@ -180,19 +245,15 @@ impl Page {
         let connection = Button::new("sample-connection")
             .variant(ButtonVariant::Tonal)
             .size(ControlSize::Compact)
-            .label(if controls.connected { "Disconnect sample" } else { "Reconnect sample" })
+            .label(if controls.is_connected(controls.sample) {
+                "Disconnect sample"
+            } else {
+                "Reconnect sample"
+            })
             .on_click(cx.listener(|view, _, _, cx| {
-                view.controls.set_connected(!view.controls.connected);
+                view.controls.set_connected(!view.controls.is_connected(view.controls.sample));
                 cx.notify();
             }));
-        let field = |label, element: AnyElement| {
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(space.extra_small))
-                .child(Text::body(label).muted())
-                .child(element)
-        };
         div()
             .flex()
             .flex_col()
@@ -201,8 +262,18 @@ impl Page {
             .gap(px(space.medium))
             .py(px(space.small))
             .child(Text::title("Simulation").id("simulation-title"))
-            .child(field("Sample device", demo::target("sample", samples).into_any_element()))
-            .child(field("Response time", demo::target("response", responses).into_any_element()))
+            .child(
+                SettingRow::new("device-setting", "Sample device", demo::target("sample", samples))
+                    .stacked(),
+            )
+            .child(
+                SettingRow::new(
+                    "response-setting",
+                    "Response time",
+                    demo::target("response", responses),
+                )
+                .stacked(),
+            )
             .child(div().flex().child(demo::target("connection", connection)))
     }
 }
