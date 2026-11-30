@@ -9,9 +9,8 @@
 //! 2. [`InteractionExt::observe_interaction`] reports hover and press into
 //!    that state; the control reads it back with [`Interaction::current`]
 //!    to drive its springs.
-//! 3. [`state_layer`] tints its container, [`focus_outline`] is added as a
-//!    child while [`focus_visible`], and [`InteractionExt::disabled_appearance`]
-//!    dims it when it is disabled.
+//! 3. [`state_layer`] tints the container during interaction, and
+//!    [`focus_outline`] shows the keyboard focus position.
 //! 4. [`debug_assert_named`] checks that it reports an accessible name.
 //!
 //! A control made of several focusable parts that touch, such as a connected

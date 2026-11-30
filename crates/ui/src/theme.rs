@@ -202,6 +202,26 @@ impl Theme {
         Palette::from(self.colors())
     }
 
+    /// Disabled labels and icons keep opaque ink. Selected controls invert
+    /// the surface and its muted text, and quiet fills let the surface show
+    /// through. Each pair therefore works on nested surfaces as well.
+    pub(crate) fn control_palette(&self, disabled: bool) -> Palette {
+        let palette = self.palette();
+        if !disabled {
+            return palette;
+        }
+        let opacity = self.tokens.states.disabled_opacity;
+        Palette {
+            accent: palette.on_surface_muted,
+            on_accent: palette.surface,
+            accent_surface: palette.accent_surface.opacity(opacity),
+            on_accent_surface: palette.on_surface_muted,
+            surface_raised: palette.surface_raised.opacity(opacity),
+            on_surface: palette.on_surface_muted,
+            ..palette
+        }
+    }
+
     /// The length of a spacing step.
     pub fn space(&self, space: Space) -> Pixels {
         let scale = &self.tokens.spacing;
@@ -314,6 +334,39 @@ mod tests {
         for appearance in [Appearance::Light, Appearance::Dark] {
             let palette = Theme { tokens: Tokens::DEFAULT, appearance }.palette();
             assert_eq!(palette.accent, palette.on_surface);
+        }
+    }
+
+    #[test]
+    fn disabled_controls_keep_their_labels_and_values_legible_on_each_surface() {
+        fn luminance(color: Hsla) -> f32 {
+            let linear = |v: f32| {
+                if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+            };
+            let rgb = Rgba::from(color);
+            0.2126 * linear(rgb.r) + 0.7152 * linear(rgb.g) + 0.0722 * linear(rgb.b)
+        }
+        let contrast = |a, b| {
+            let (a, b) = (luminance(a), luminance(b));
+            (a.max(b) + 0.05) / (a.min(b) + 0.05)
+        };
+        for appearance in [Appearance::Light, Appearance::Dark] {
+            let theme = Theme { tokens: Tokens::DEFAULT, appearance };
+            let palette = theme.palette();
+            let disabled = theme.control_palette(true);
+            assert_eq!(theme.control_palette(false), palette);
+            assert_ne!(disabled.accent, palette.accent);
+            assert_ne!(disabled.on_surface, palette.on_surface);
+            assert!(disabled.on_accent.is_opaque() && disabled.on_accent_surface.is_opaque());
+            assert!(contrast(disabled.on_accent, disabled.accent) >= 4.5);
+            for surface in [palette.background, palette.surface, palette.surface_raised] {
+                let tonal = surface.blend(disabled.accent_surface);
+                let off_track = surface.blend(disabled.surface_raised);
+                assert!(contrast(disabled.on_accent_surface, tonal) >= 4.5);
+                assert!(contrast(disabled.on_surface, surface) >= 4.5);
+                assert!(contrast(disabled.on_surface_muted, off_track) >= 3.0);
+                assert!(contrast(disabled.accent, surface) >= 3.0);
+            }
         }
     }
 

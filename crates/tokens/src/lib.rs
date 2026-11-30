@@ -115,7 +115,8 @@ pub struct StateTokens {
     pub hover_layer: f32,
     /// Opacity of the layer while the control is pressed.
     pub pressed_layer: f32,
-    /// Opacity of a whole disabled control.
+    /// Opacity of quiet fills on disabled buttons, segments and switches,
+    /// and of a disabled slider as a whole.
     pub disabled_opacity: f32,
     /// Scale of a pressed control's container. Its label keeps its size.
     pub pressed_scale: f32,

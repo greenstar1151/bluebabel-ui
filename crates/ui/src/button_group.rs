@@ -419,6 +419,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for ButtonGroup<T> {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = *Theme::get(cx);
         let palette = theme.palette();
+        let disabled_palette = theme.control_palette(true);
         let controls = theme.tokens.controls;
         let tokens = theme.tokens.segments;
         let (metrics, padding) = match self.size {
@@ -501,6 +502,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for ButtonGroup<T> {
         for (index, segment) in self.segments.into_iter().enumerate() {
             let (slot, id, handle) = (slots[index], ids[index].clone(), &handles[index]);
             let dimmed = slot.dimmed();
+            let colors = if dimmed { disabled_palette } else { palette };
             let state = Interaction::track(&id, window, cx);
             let Interaction { hovered, pressed } = Interaction::current(&state, !dimmed, cx);
 
@@ -537,9 +539,14 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for ButtonGroup<T> {
             let press_progress =
                 motion::animate_fraction(channel("press"), pressed, effects, window, cx);
 
-            let container = mix(palette.accent_surface, palette.accent, selection_fill);
-            let content = mix(palette.on_accent_surface, palette.on_accent, selection_fill);
-            let layer = interaction::state_layer_opacity(hover_progress, press_progress, cx);
+            let selection_fill = if dimmed { f32::from(slot.selected) } else { selection_fill };
+            let container = mix(colors.accent_surface, colors.accent, selection_fill);
+            let content = mix(colors.on_accent_surface, colors.on_accent, selection_fill);
+            let layer = if dimmed {
+                0.0
+            } else {
+                interaction::state_layer_opacity(hover_progress, press_progress, cx)
+            };
 
             let (first, last) = (index == 0, index + 1 == count);
             let radii = |height: f32, press: f32| {
@@ -607,7 +614,6 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for ButtonGroup<T> {
                         (SegmentWidth::Content, false) => radio.flex_none(),
                     })
                     .text_color(content)
-                    .disabled_appearance(dimmed, cx)
                     .when(!dimmed, |radio| radio.cursor_pointer().observe_interaction(&state))
                     // The container is out of flow and centred, so resizing
                     // it for press feedback cannot change the segment's box.

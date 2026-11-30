@@ -194,7 +194,7 @@ fn thumb(tokens: &SwitchTokens, position: f32, press: f32) -> Thumb {
 impl RenderOnce for Switch {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = *Theme::get(cx);
-        let palette = theme.palette();
+        let palette = theme.control_palette(self.disabled);
         let tokens = theme.tokens.switch;
         let (checked, disabled, full_width) = (self.checked, self.disabled, self.full_width);
         let id = self.id;
@@ -219,19 +219,26 @@ impl RenderOnce for Switch {
 
         // Off, boundary and thumb share the muted foreground and strengthen
         // to the full foreground under the pointer. On, the boundary gives
-        // way to the fill beneath it. It fades out instead of taking the
-        // fill's colour: a dimmed switch is translucent, and a boundary
-        // drawn over the fill would then show as a rim.
+        // way to the fill beneath it.
         let quiet =
             mix(palette.on_surface_muted, palette.on_surface, hover_progress.max(press_progress));
+        let fill = if disabled { f32::from(checked) } else { fill };
         let thumb_color = mix(quiet, palette.on_accent, fill);
-        let layer = interaction::state_layer_opacity(hover_progress, press_progress, cx);
+        let layer = if disabled {
+            0.0
+        } else {
+            interaction::state_layer_opacity(hover_progress, press_progress, cx)
+        };
         let track_color = interaction::state_layer(
             mix(palette.surface_raised, palette.accent, fill),
             thumb_color,
             layer,
         );
         let boundary = quiet.opacity(1.0 - fill);
+        // The lighter stroke distinguishes an unavailable off switch even
+        // when the control has no visible label.
+        let outline_width =
+            if disabled { tokens.outline_width / 2.0 } else { tokens.outline_width };
 
         let Thumb { diameter, left, top } = thumb(&tokens, position, press_size);
         let track_height = px(tokens.track_height);
@@ -248,7 +255,7 @@ impl RenderOnce for Switch {
                     .absolute()
                     .inset_0()
                     .rounded(track_height / 2.)
-                    .border(px(tokens.outline_width))
+                    .border(px(outline_width))
                     .border_color(boundary)
                     .bg(track_color),
             )
@@ -283,7 +290,7 @@ impl RenderOnce for Switch {
             .gap(theme.space(Space::Medium))
             .min_target(cx)
             .map(|switch| if full_width { switch.w_full() } else { switch.flex_none() })
-            .disabled_appearance(disabled, cx)
+            .when(disabled, |switch| switch.text_color(palette.on_surface_muted))
             .when(!disabled, |switch| switch.cursor_pointer().observe_interaction(&state))
             .when_some(self.label, |switch, label| {
                 // The padding keeps a label of several lines as far from

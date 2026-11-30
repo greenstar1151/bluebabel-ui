@@ -190,8 +190,7 @@ impl Button {
 }
 
 /// The container and content colours of a variant at rest.
-fn variant_colors(variant: ButtonVariant, theme: &Theme) -> (Hsla, Hsla) {
-    let palette = theme.palette();
+fn variant_colors(variant: ButtonVariant, palette: &crate::Palette) -> (Hsla, Hsla) {
     match variant {
         ButtonVariant::Filled => (palette.accent, palette.on_accent),
         ButtonVariant::Tonal => (palette.accent_surface, palette.on_accent_surface),
@@ -215,8 +214,8 @@ impl RenderOnce for Button {
             ControlSize::Regular => controls.regular,
             ControlSize::Compact => controls.compact,
         };
-        let (container, content) = variant_colors(self.variant, &theme);
         let disabled = self.disabled;
+        let (container, content) = variant_colors(self.variant, &theme.control_palette(disabled));
         let id = self.id;
 
         let focus_handle =
@@ -249,7 +248,11 @@ impl RenderOnce for Button {
 
         let scale = motion::lerp(1.0, theme.tokens.states.pressed_scale, scale_progress);
         let height = metrics.height * scale;
-        let layer = interaction::state_layer_opacity(hover_progress, press_progress, cx);
+        let layer = if disabled {
+            0.0
+        } else {
+            interaction::state_layer_opacity(hover_progress, press_progress, cx)
+        };
         let backdrop = div()
             .h(px(height))
             .rounded(px(container_radius(height, theme.tokens.shape.small, shape_progress)))
@@ -280,7 +283,6 @@ impl RenderOnce for Button {
             .map(|button| if self.full_width { button.w_full() } else { button.flex_none() })
             .px(px(if self.label.is_some() { metrics.padding } else { 0.0 }))
             .text_color(content)
-            .disabled_appearance(disabled, cx)
             .when(!disabled, |button| button.cursor_pointer().observe_interaction(&state))
             // The container is out of flow and centred, so resizing it for
             // press feedback cannot change the button's own box.
@@ -345,14 +347,14 @@ mod tests {
             let theme = Theme { tokens: Tokens::DEFAULT, appearance };
             let palette = theme.palette();
             assert_eq!(
-                variant_colors(ButtonVariant::Filled, &theme),
+                variant_colors(ButtonVariant::Filled, &palette),
                 (palette.accent, palette.on_accent)
             );
             assert_eq!(
-                variant_colors(ButtonVariant::Tonal, &theme),
+                variant_colors(ButtonVariant::Tonal, &palette),
                 (palette.accent_surface, palette.on_accent_surface)
             );
-            let (container, content) = variant_colors(ButtonVariant::Text, &theme);
+            let (container, content) = variant_colors(ButtonVariant::Text, &palette);
             assert_eq!(container.a, 0.0);
             assert_eq!(content, palette.on_surface);
         }
