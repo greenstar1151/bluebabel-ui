@@ -1,0 +1,111 @@
+//! The gallery's pages, one module each.
+//!
+//! A page module has a `build` function that returns the page's view, and a
+//! `demo` function when it has scripted input. Layout comes from
+//! [`crate::scaffold`]; elements a script points at are wrapped in
+//! [`crate::demo::target`].
+
+mod battery;
+mod button;
+mod button_group;
+mod slider;
+mod surface;
+mod switch;
+mod text;
+
+use gpui_kit::{AnyView, App};
+
+use crate::demo::Step;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Page {
+    Text,
+    Surface,
+    Button,
+    ButtonGroup,
+    Switch,
+    Slider,
+    Battery,
+}
+
+impl Page {
+    /// Every page, in the order the page list shows them.
+    pub const ALL: [Page; 7] = [
+        Page::Text,
+        Page::Surface,
+        Page::Button,
+        Page::ButtonGroup,
+        Page::Switch,
+        Page::Slider,
+        Page::Battery,
+    ];
+
+    /// The name `--page` takes.
+    pub fn name(self) -> &'static str {
+        match self {
+            Page::Text => "text",
+            Page::Surface => "surface",
+            Page::Button => "button",
+            Page::ButtonGroup => "button_group",
+            Page::Switch => "switch",
+            Page::Slider => "slider",
+            Page::Battery => "battery",
+        }
+    }
+
+    /// The name the page list shows.
+    pub fn title(self) -> &'static str {
+        match self {
+            Page::Text => "Text",
+            Page::Surface => "Surface",
+            Page::Button => "Button",
+            Page::ButtonGroup => "Button group",
+            Page::Switch => "Switch",
+            Page::Slider => "Slider",
+            Page::Battery => "Battery",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Page> {
+        Page::ALL.into_iter().find(|page| page.name() == name)
+    }
+
+    pub fn build(self, cx: &mut App) -> AnyView {
+        match self {
+            Page::Text => text::build(cx),
+            Page::Surface => surface::build(cx),
+            Page::Button => button::build(cx),
+            Page::ButtonGroup => button_group::build(cx),
+            Page::Switch => switch::build(cx),
+            Page::Slider => slider::build(cx),
+            Page::Battery => battery::build(cx),
+        }
+    }
+
+    /// The scripted input `--demo` plays on this page; empty for a page
+    /// that has none.
+    pub fn demo(self) -> Vec<Step> {
+        match self {
+            Page::Button => button::demo(),
+            Page::ButtonGroup => button_group::demo(),
+            Page::Switch => switch::demo(),
+            Page::Slider => slider::demo(),
+            Page::Battery => battery::demo(),
+            Page::Text | Page::Surface => Vec::new(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn page_names_are_unique_and_round_trip() {
+        for page in Page::ALL {
+            assert_eq!(Page::from_name(page.name()), Some(page));
+            assert_eq!(Page::ALL.iter().filter(|other| other.name() == page.name()).count(), 1);
+        }
+        assert_eq!(Page::from_name("Text"), None);
+    }
+}
