@@ -412,7 +412,7 @@ mod tests {
                 node.role(),
                 Some(Role::Button | Role::Switch | Role::Slider | Role::RadioButton)
             );
-            let display = node.role() == Some(Role::ProgressIndicator);
+            let display = node.role() == Some(Role::Meter);
             if !interactive && !display {
                 continue;
             }

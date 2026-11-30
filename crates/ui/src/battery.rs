@@ -4,11 +4,12 @@ use std::rc::Rc;
 
 use bluebabel_ui_tokens::BatteryTokens;
 use gpui::{
-    App, BorderStyle, Bounds, Corners, ElementId, Hsla, IntoElement, ParentElement as _,
-    PathBuilder, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, canvas, div, fill, point, prelude::FluentBuilder as _, px, quad, size,
-    transparent_black,
+    App, BorderStyle, Bounds, Corners, Div, ElementId, Hsla, InteractiveElement as _, IntoElement,
+    ParentElement as _, PathBuilder, Pixels, RenderOnce, Role, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Window, canvas, div, fill, point,
+    prelude::FluentBuilder as _, px, quad, size, transparent_black,
 };
+use gpui_base::TestSupportExt as _;
 
 use crate::{
     motion::{self, Speed},
@@ -68,11 +69,10 @@ pub enum BatteryResolution {
 ///
 /// # Accessibility
 ///
-/// The readout is display only and takes no focus. Its text is painted, so
-/// the readout itself is exposed as a progress indicator, from gpui-base's
-/// `Progress`. Its name says which battery it is, "Left battery", and its
-/// value states the level and the state in words, "12 percent, low", so the
-/// level is announced once.
+/// Each readout exposes one non-focusable meter. Its name identifies the
+/// battery ("Left battery") and its value describes the reading ("12 percent,
+/// low"). The numeric range is 0 to 100. An unknown level has a description
+/// and no numeric value.
 ///
 /// Both are English by default. An interface in another language passes the
 /// name with [`accessibility_label`](Self::accessibility_label) and the
@@ -329,6 +329,17 @@ impl BatteryReading {
         self.level.map_or(0.0, |level| f32::from(level) / 100.0)
     }
 
+    fn meter(&self, id: ElementId, name: SharedString, words: SharedString) -> Stateful<Div> {
+        div()
+            .id(id)
+            .role(Role::Meter)
+            .aria_label(name)
+            .aria_value(words)
+            .aria_min_numeric_value(0.0)
+            .aria_max_numeric_value(100.0)
+            .when_some(self.level, |meter, level| meter.aria_numeric_value(f64::from(level)))
+    }
+
     /// The level and the state in English words.
     fn description(&self) -> String {
         let mut words = match self.level {
@@ -559,14 +570,9 @@ impl RenderOnce for Battery {
         .w_full()
         .h(px(tokens.bar_height));
 
-        gpui_base::Progress::new(self.id)
-            .value(reading.fraction() * 100.0)
-            .indeterminate(reading.level.is_none())
-            .accessibility_label(name)
-            // The words stand in for the bare number the indicator would
-            // otherwise be read as, so the level is announced once and with
-            // its state.
-            .aria_value(words)
+        reading
+            .meter(self.id, name, words)
+            .test_support()
             .flex()
             .flex_col()
             .min_w(px(tokens.min_width))
@@ -594,7 +600,7 @@ mod tests {
     use super::*;
     use crate::testing::Stage;
     use bluebabel_ui_tokens::Tokens;
-    use gpui::{Context, FocusHandle, InteractiveElement as _, Render, Role, TestAppContext};
+    use gpui::{Context, FocusHandle, Render, TestAppContext};
 
     const TOKENS: BatteryTokens = Tokens::DEFAULT.battery;
     const LOW: u8 = TOKENS.low_level;
@@ -853,7 +859,7 @@ mod tests {
     /// The name and the value a readout reports.
     fn spoken(stage: &mut Stage<'_, Harness>, id: &'static str) -> (String, String) {
         let readout = stage.semantics(id);
-        assert_eq!(readout.role(), Some(Role::ProgressIndicator));
+        assert_eq!(readout.role(), Some(Role::Meter));
         (
             readout.label().unwrap_or_default().to_owned(),
             readout.value().unwrap_or_default().to_owned(),
@@ -864,6 +870,29 @@ mod tests {
         (name.to_owned(), value.to_owned())
     }
 
+    #[test]
+    fn the_meter_exposes_its_displayed_level_and_numeric_range() {
+        use gpui::{Element as _, accesskit::Node};
+
+        for (level, stale, expected) in [
+            (None, false, None),
+            (Some(0), false, Some(0.0)),
+            (Some(24), false, Some(20.0)),
+            (Some(87), true, Some(90.0)),
+            (Some(255), false, Some(100.0)),
+        ] {
+            let reading = BatteryReading::new(level, BatteryResolution::Tens, false, stale, LOW);
+            let meter =
+                reading.meter("left".into(), "Left battery".into(), reading.description().into());
+            let mut node = Node::new(meter.a11y_role().unwrap());
+            meter.write_a11y_info(&mut node);
+            assert_eq!(node.role(), Role::Meter);
+            assert_eq!(node.min_numeric_value(), Some(0.0));
+            assert_eq!(node.max_numeric_value(), Some(100.0));
+            assert_eq!(node.numeric_value(), expected);
+        }
+    }
+
     #[gpui::test]
     fn the_readout_reports_its_name_and_states_the_level_once(cx: &mut TestAppContext) {
         let mut stage = open(cx, |harness| harness.charging = true);
@@ -871,6 +900,7 @@ mod tests {
         assert_eq!(spoken(&mut stage, "single"), pair("Battery", "82 percent, charging"));
         // The level is in the value alone, so it is not read twice.
         assert!(!spoken(&mut stage, "left").0.contains("82"));
+        assert!(stage.text_nodes().is_empty());
 
         stage.change(|harness| {
             harness.level = Some(12);
