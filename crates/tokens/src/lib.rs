@@ -553,17 +553,18 @@ mod tests {
     }
 
     #[test]
-    fn the_end_of_a_track_is_marked_with_enough_contrast() {
-        // The unfilled part of a track is a quiet tint whose own edge is
-        // faint. The stop that marks its end is drawn in the muted
-        // foreground, which must stand out from the tint as a graphic does.
-        let tint_opacity = Tokens::DEFAULT.controls.track_tint;
-        for c in [Tokens::DEFAULT.light, Tokens::DEFAULT.dark] {
+    fn slider_boundary_and_stops_contrast_with_adjacent_colours() {
+        let t = Tokens::DEFAULT;
+        for c in [t.light, t.dark] {
             for surface in [c.background, c.surface, c.surface_raised] {
-                let track = tint(surface, c.on_surface, tint_opacity);
-                assert!(contrast(c.on_surface_muted, track) >= 3.0, "{surface:06x}");
-                // The filled part and its stops are the inverse pair.
-                assert!(contrast(c.on_accent, c.accent) >= 3.0);
+                assert!(contrast(c.on_surface_muted, surface) >= 3.0, "{surface:06x}");
+                let track = tint(surface, c.on_surface, t.controls.track_tint);
+                for layer in [0.0, t.states.hover_layer, t.states.pressed_layer] {
+                    let unfilled = tint(track, c.on_surface, layer);
+                    let filled = tint(c.accent, c.on_accent, layer);
+                    assert!(contrast(c.on_surface, unfilled) >= 3.0);
+                    assert!(contrast(c.on_accent, filled) >= 3.0);
+                }
             }
         }
     }

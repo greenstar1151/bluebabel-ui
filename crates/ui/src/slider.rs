@@ -109,11 +109,11 @@ const STEP_TOLERANCE: f32 = 1e-3;
 /// # Appearance
 ///
 /// The track is slimmer than the pointer target. The handle splits it into a
-/// filled part and a tinted part. A dot marks the end of the range, because
-/// the tinted part alone is too faint to show where the track ends; with
-/// [`stops`](Self::stops) a dot marks each step. Hover and press tint the
-/// track, and the handle narrows while the slider is held. Those changes are animated and settle at once under
-/// reduced motion. Nothing in the slider changes its layout box.
+/// filled part and a tinted part. A fine outline keeps the unfilled range
+/// visible against the surrounding surface. A dot marks the end of the
+/// range, or each step with [`stops`](Self::stops). Hover and press tint the
+/// track, and the handle narrows while the slider is held. These changes
+/// settle at once under reduced motion and keep the same layout bounds.
 ///
 /// # Size
 ///
@@ -717,6 +717,7 @@ fn watch_touches(bounds: Bounds<Pixels>, shared: Rc<Shared>, window: &mut Window
 struct Colors {
     filled: Hsla,
     tinted: Hsla,
+    track_outline: Hsla,
     handle: Hsla,
     stop_on_filled: Hsla,
     stop_on_tinted: Hsla,
@@ -739,10 +740,8 @@ fn paint(
             size(px(to - from), px(height)),
         )
     };
-    let mut quad = |bounds: Bounds<Pixels>, corners: Corners<Pixels>, color: Hsla| {
-        window.paint_quad(
-            fill(bounds, color).corner_radii(corners.clamp_radii_for_quad_size(bounds.size)),
-        );
+    let quad = |bounds: Bounds<Pixels>, corners: Corners<Pixels>, color: Hsla| {
+        fill(bounds, color).corner_radii(corners.clamp_radii_for_quad_size(bounds.size))
     };
     let (outer, inner) = (px(tokens.track_height / 2.0), px(tokens.inner_radius));
     let width = f32::from(bounds.size.width);
@@ -750,29 +749,35 @@ fn paint(
     if layout.filled_end > 0.0 {
         let corners =
             Corners { top_left: outer, bottom_left: outer, top_right: inner, bottom_right: inner };
-        quad(band(0.0, layout.filled_end, tokens.track_height), corners, colors.filled);
+        window.paint_quad(quad(
+            band(0.0, layout.filled_end, tokens.track_height),
+            corners,
+            colors.filled,
+        ));
     }
     if layout.tinted_start < width {
         let corners =
             Corners { top_left: inner, bottom_left: inner, top_right: outer, bottom_right: outer };
-        quad(band(layout.tinted_start, width, tokens.track_height), corners, colors.tinted);
+        let track =
+            quad(band(layout.tinted_start, width, tokens.track_height), corners, colors.tinted);
+        window.paint_quad(track.border_widths(px(1.)).border_color(colors.track_outline));
     }
     let radius = tokens.stop_size / 2.0;
     for position in stops.iter().filter_map(|stop| layout.stop(tokens, inset, *stop)) {
         let color =
             if position < layout.center { colors.stop_on_filled } else { colors.stop_on_tinted };
-        quad(
+        window.paint_quad(quad(
             band(position - radius, position + radius, tokens.stop_size),
             Corners::all(px(radius)),
             color,
-        );
+        ));
     }
     let half = layout.handle / 2.0;
-    quad(
+    window.paint_quad(quad(
         band(layout.center - half, layout.center + half, tokens.handle_height),
         Corners::all(px(half)),
         colors.handle,
-    );
+    ));
 }
 
 impl RenderOnce for Slider {
@@ -840,8 +845,9 @@ impl RenderOnce for Slider {
                 layer,
             ),
             handle: palette.accent,
+            track_outline: palette.on_surface_muted,
             stop_on_filled: palette.on_accent,
-            stop_on_tinted: palette.on_surface_muted,
+            stop_on_tinted: palette.on_surface,
         };
 
         let inset = inset(&controls, &tokens);
