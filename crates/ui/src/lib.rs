@@ -50,8 +50,10 @@
 mod battery;
 mod button;
 mod button_group;
+mod filter_chip;
 mod interaction;
 mod motion;
+mod search_field;
 mod slider;
 mod surface;
 mod switch;
@@ -65,6 +67,8 @@ pub use bluebabel_ui_tokens as tokens;
 pub use battery::{Battery, BatteryReading, BatteryResolution, BatteryRow};
 pub use button::{Button, ButtonVariant};
 pub use button_group::{ButtonGroup, Segment, SegmentWidth};
+pub use filter_chip::FilterChip;
+pub use search_field::{SearchEvent, SearchField, SearchState};
 pub use slider::Slider;
 pub use surface::Surface;
 pub use switch::Switch;
@@ -87,7 +91,8 @@ pub use theme::{
 pub mod prelude {
     pub use crate::{
         ActiveTheme, Appearance, Battery, BatteryReading, BatteryResolution, BatteryRow, Button,
-        ButtonGroup, ButtonVariant, ControlSize, Radius, Segment, SegmentWidth, Slider, Space,
-        Surface, Switch, Text, TextRole, TextWeight, Theme,
+        ButtonGroup, ButtonVariant, ControlSize, FilterChip, Radius, SearchEvent, SearchField,
+        SearchState, Segment, SegmentWidth, Slider, Space, Surface, Switch, Text, TextRole,
+        TextWeight, Theme,
     };
 }
