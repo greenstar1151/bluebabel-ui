@@ -54,6 +54,7 @@ mod filter_chip;
 mod tooltip;
 mod loading_indicator;
 mod feedback;
+mod virtual_list;
 mod interaction;
 mod motion;
 mod search_field;
@@ -75,6 +76,7 @@ pub use search_field::{SearchEvent, SearchField, SearchState};
 pub use tooltip::Tooltip;
 pub use loading_indicator::LoadingIndicator;
 pub use feedback::{ConfirmDialog, Snackbar};
+pub use virtual_list::VirtualList;
 pub use slider::Slider;
 pub use surface::Surface;
 pub use switch::Switch;
@@ -95,6 +97,7 @@ pub use theme::{
 /// use gpui::*;
 /// ```
 pub mod prelude {
+    pub use crate::VirtualList;
     pub use crate::{ConfirmDialog, Snackbar};
     pub use crate::LoadingIndicator;
     pub use crate::Tooltip;
