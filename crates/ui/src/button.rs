@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, ElementId, FocusHandle, Hsla, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, Styled as _, Window, div, prelude::FluentBuilder as _, px, relative,
-    transparent_black,
+    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    prelude::FluentBuilder as _, px, relative, transparent_black,
 };
 
 use crate::{
@@ -88,6 +88,7 @@ pub struct Button {
     full_width: bool,
     disabled: bool,
     accessibility_label: Option<SharedString>,
+    accessibility_description: Option<SharedString>,
     focus_handle: Option<FocusHandle>,
     on_click: Option<ClickHandler>,
 }
@@ -108,6 +109,7 @@ impl Button {
             full_width: false,
             disabled: false,
             accessibility_label: None,
+            accessibility_description: None,
             focus_handle: None,
             on_click: None,
         }
@@ -162,6 +164,12 @@ impl Button {
     /// the visible words in it so that voice control still matches.
     pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
         self.accessibility_label = Some(label.into());
+        self
+    }
+
+    /// Supplies additional context to assistive technology, such as the button’s tooltip.
+    pub fn accessibility_description(mut self, description: impl Into<SharedString>) -> Self {
+        self.accessibility_description = Some(description.into());
         self
     }
 
@@ -275,6 +283,9 @@ impl RenderOnce for Button {
             .track_focus(&focus_handle)
             .disabled(disabled)
             .when_some(name, |button, name| button.accessibility_label(name))
+            .when_some(self.accessibility_description, |button, value| {
+                button.aria_description(value)
+            })
             .when_some(on_click, |button, on_click| {
                 button.on_click(move |event, window, cx| on_click(event, window, cx))
             })

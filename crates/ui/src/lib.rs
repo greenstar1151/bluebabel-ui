@@ -51,6 +51,9 @@ mod battery;
 mod button;
 mod button_group;
 mod filter_chip;
+mod tooltip;
+mod loading_indicator;
+mod feedback;
 mod interaction;
 mod motion;
 mod search_field;
@@ -69,6 +72,9 @@ pub use button::{Button, ButtonVariant};
 pub use button_group::{ButtonGroup, Segment, SegmentWidth};
 pub use filter_chip::FilterChip;
 pub use search_field::{SearchEvent, SearchField, SearchState};
+pub use tooltip::Tooltip;
+pub use loading_indicator::LoadingIndicator;
+pub use feedback::{ConfirmDialog, Snackbar};
 pub use slider::Slider;
 pub use surface::Surface;
 pub use switch::Switch;
@@ -89,6 +95,9 @@ pub use theme::{
 /// use gpui::*;
 /// ```
 pub mod prelude {
+    pub use crate::{ConfirmDialog, Snackbar};
+    pub use crate::LoadingIndicator;
+    pub use crate::Tooltip;
     pub use crate::{
         ActiveTheme, Appearance, Battery, BatteryReading, BatteryResolution, BatteryRow, Button,
         ButtonGroup, ButtonVariant, ControlSize, FilterChip, Radius, SearchEvent, SearchField,

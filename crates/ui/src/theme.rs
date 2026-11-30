@@ -168,6 +168,9 @@ impl Theme {
     /// time. Windows are redrawn only when `theme` differs from the
     /// installed one.
     pub fn set(theme: Theme, cx: &mut App) {
+        if !cx.has_global::<Theme>() {
+            crate::feedback::register(cx);
+        }
         if cx.try_global::<Theme>() == Some(&theme) {
             return;
         }
