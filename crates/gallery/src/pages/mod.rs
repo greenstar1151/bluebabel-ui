@@ -9,6 +9,7 @@ mod battery;
 mod button;
 mod button_group;
 mod diagnostics;
+mod feedback;
 mod quick_controls;
 mod slider;
 mod surface;
@@ -30,11 +31,12 @@ pub enum Page {
     Battery,
     QuickControls,
     Diagnostics,
+    Feedback,
 }
 
 impl Page {
     /// Every page, in the order the page list shows them.
-    pub const ALL: [Page; 9] = [
+    pub const ALL: [Page; 10] = [
         Page::Text,
         Page::Surface,
         Page::Button,
@@ -44,6 +46,7 @@ impl Page {
         Page::Battery,
         Page::QuickControls,
         Page::Diagnostics,
+        Page::Feedback,
     ];
 
     /// The name `--page` takes.
@@ -58,6 +61,7 @@ impl Page {
             Page::Battery => "battery",
             Page::QuickControls => "quick_controls",
             Page::Diagnostics => "diagnostics",
+            Page::Feedback => "feedback",
         }
     }
 
@@ -73,6 +77,7 @@ impl Page {
             Page::Battery => "Battery",
             Page::QuickControls => "Quick controls",
             Page::Diagnostics => "Diagnostics",
+            Page::Feedback => "Feedback",
         }
     }
 
@@ -91,6 +96,7 @@ impl Page {
             Page::Battery => battery::build(cx),
             Page::QuickControls => quick_controls::build(cx),
             Page::Diagnostics => diagnostics::build(window, cx),
+            Page::Feedback => feedback::build(cx),
         }
     }
 
@@ -105,6 +111,7 @@ impl Page {
             Page::Battery => battery::demo(),
             Page::QuickControls => quick_controls::demo(),
             Page::Diagnostics => diagnostics::demo(),
+            Page::Feedback => feedback::demo(),
             Page::Text | Page::Surface => Vec::new(),
         }
     }

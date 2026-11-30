@@ -189,10 +189,14 @@ impl Page {
                     .child(with_target(
                         button("size-icon-label").label("추가").icon(scaffold::plus_icon()),
                     ))
-                    .child(with_target(
-                        button("size-icon")
-                            .icon(scaffold::plus_icon())
-                            .accessibility_label("Add device"),
+                    .child(bluebabel_ui::Tooltip::new(
+                        ("add-device-tip", size as usize),
+                        "Add device",
+                        with_target(
+                            button("size-icon")
+                                .icon(scaffold::plus_icon())
+                                .accessibility_label("Add device"),
+                        ),
                     ))
                     .child(with_target(
                         button("size-text").label("Forget").variant(ButtonVariant::Text),
