@@ -55,8 +55,15 @@ The id of a component such as `Button`, `ButtonGroup`, `Switch`, `Slider` or `Ba
 | `Switch` | A setting that is on or off, with an optional label that is part of the control. The thumb travels on a spring that keeps its velocity when the value changes again mid-way. |
 | `Slider` | A value chosen along a range, continuous or in steps, with optional stops and a value label in tabular numerals. A dot marks the end of the range. The handle stands at the value without easing; it reports every change while it is dragged and a commit when it is released. |
 | `Battery` | A display of one battery: its level as a number over a bar, with distinct treatments for charging, low, unknown and a level kept from an earlier connection. `BatteryRow` sets several side by side in equal columns. |
+| `ListItem`, `SettingRow` | Place a label and supporting text beside a leading or trailing element. A settings row pairs a label with a control and can stack them in narrow layouts. |
+| `Popover`, `Select` | Open a panel beside its trigger. A select uses labelled options, reports the chosen value and supports keyboard navigation. |
+| `Menu`, `SplitButton`, `Toolbar` | Group commands, attach alternatives to a primary action and move focus between related controls with the arrow keys. |
+| `SearchField`, `FilterChip` | Edit a query with a caller-owned `SearchState` and combine independent toggle filters. |
+| `VirtualList` | Render visible rows of equal height. Scroll with a pointer or focus the list and use the arrow keys, Page Up, Page Down, Home or End. |
+| `LoadingIndicator`, `Tooltip` | Indicate an operation of unknown duration and explain a control on hover or keyboard focus. |
+| `Snackbar`, `ConfirmDialog` | Announce an outcome in its window, offer an optional action such as Undo, or ask for confirmation and return focus to the launcher. |
 
-Components are controlled: the caller owns each value, passes it in on every render and receives requested changes through callbacks.
+The caller owns selections and setting values. `SearchState` retains the query, selection and editing history. Menus and popovers manage opening, dismissal and keyboard focus.
 
 ```rust
 use bluebabel_ui::prelude::*;
@@ -159,7 +166,7 @@ Open **Quick controls** to try the components together with simulated headphones
 cargo run -- --page quick_controls
 ```
 
-Choose a sample to see its battery levels and available noise modes. With delayed responses, request a mode change and disconnect before it completes to see which mode the sample last confirmed.
+Choose **Headset 01** or **Earbuds 01** to see their battery readings and available noise modes. **Travel headset** starts disconnected and has no battery reading. With delayed responses enabled, request a mode change and disconnect before the reply arrives. The sample keeps its last confirmed mode. Switching devices preserves each device’s connection and confirmed mode.
 
 To replay a delayed confirmation, an interrupted request, and a keyboard mode change on the earbuds:
 
@@ -167,11 +174,20 @@ To replay a delayed confirmation, an interrupted request, and a keyboard mode ch
 cargo run -- --page quick_controls --demo
 ```
 
+Open **Diagnostics** to search 240 synthetic trace events, combine category filters and copy the matching rows in display order. The default report omits sample device IDs. Choose **Copy with sample IDs…** in the report menu to include them after confirmation.
+
+Open **Feedback** to back up a sample listening preset, cancel or confirm deletion, and restore it with Undo. All device and preset state lives in the gallery process.
+
+```bash
+cargo run -- --page diagnostics --demo
+cargo run -- --page feedback --demo
+```
+
 The gallery takes these options:
 
 | Option | Effect |
 |---|---|
-| `--page <name>` | Opens the named page: `text`, `surface`, `button`, `button_group`, `switch`, `slider`, `battery` or `quick_controls`. |
+| `--page <name>` | Opens the named page: `text`, `surface`, `button`, `button_group`, `switch`, `slider`, `battery`, `quick_controls`, `diagnostics` or `feedback`. |
 | `--appearance light\|dark` | Uses the given appearance instead of following the system. |
 | `--exit-after <seconds>` | Quits after the given time. |
 | `--demo` | Plays the page's scripted input, which shows hover, press, keyboard focus, selection changes, quick toggles and drags without touching the window. |
