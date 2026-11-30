@@ -29,13 +29,13 @@ impl Shell {
         }
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        Shell { page, content: page.build(cx), focus }
+        Shell { page, content: page.build(window, cx), focus }
     }
 
-    fn open(&mut self, page: Page, cx: &mut Context<Self>) {
+    fn open(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         if page != self.page {
             self.page = page;
-            self.content = page.build(cx);
+            self.content = page.build(window, cx);
             cx.notify();
         }
     }
@@ -62,7 +62,9 @@ impl Render for Shell {
                     .size(ControlSize::Compact)
                     .variant(if selected { ButtonVariant::Tonal } else { ButtonVariant::Text })
                     .full_width()
-                    .on_click(cx.listener(move |shell, _, _, cx| shell.open(page, cx))),
+                    .on_click(
+                        cx.listener(move |shell, _, window, cx| shell.open(page, window, cx)),
+                    ),
             );
         }
 
@@ -85,7 +87,7 @@ impl Render for Shell {
             .p(theme.space(Space::ExtraLarge))
             .bg(palette.background)
             .text_color(palette.on_surface)
-            .child(pages)
+            .child(div().id("page-list").max_h_full().flex_none().overflow_y_scroll().child(pages))
             .child(
                 div()
                     .id("page")

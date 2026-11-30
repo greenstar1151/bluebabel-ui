@@ -8,13 +8,14 @@
 mod battery;
 mod button;
 mod button_group;
+mod diagnostics;
 mod quick_controls;
 mod slider;
 mod surface;
 mod switch;
 mod text;
 
-use gpui_kit::{AnyView, App};
+use gpui_kit::{AnyView, App, Window};
 
 use crate::demo::Step;
 
@@ -28,11 +29,12 @@ pub enum Page {
     Slider,
     Battery,
     QuickControls,
+    Diagnostics,
 }
 
 impl Page {
     /// Every page, in the order the page list shows them.
-    pub const ALL: [Page; 8] = [
+    pub const ALL: [Page; 9] = [
         Page::Text,
         Page::Surface,
         Page::Button,
@@ -41,6 +43,7 @@ impl Page {
         Page::Slider,
         Page::Battery,
         Page::QuickControls,
+        Page::Diagnostics,
     ];
 
     /// The name `--page` takes.
@@ -54,6 +57,7 @@ impl Page {
             Page::Slider => "slider",
             Page::Battery => "battery",
             Page::QuickControls => "quick_controls",
+            Page::Diagnostics => "diagnostics",
         }
     }
 
@@ -68,6 +72,7 @@ impl Page {
             Page::Slider => "Slider",
             Page::Battery => "Battery",
             Page::QuickControls => "Quick controls",
+            Page::Diagnostics => "Diagnostics",
         }
     }
 
@@ -75,7 +80,7 @@ impl Page {
         Page::ALL.into_iter().find(|page| page.name() == name)
     }
 
-    pub fn build(self, cx: &mut App) -> AnyView {
+    pub fn build(self, window: &mut Window, cx: &mut App) -> AnyView {
         match self {
             Page::Text => text::build(cx),
             Page::Surface => surface::build(cx),
@@ -85,6 +90,7 @@ impl Page {
             Page::Slider => slider::build(cx),
             Page::Battery => battery::build(cx),
             Page::QuickControls => quick_controls::build(cx),
+            Page::Diagnostics => diagnostics::build(window, cx),
         }
     }
 
@@ -98,6 +104,7 @@ impl Page {
             Page::Slider => slider::demo(),
             Page::Battery => battery::demo(),
             Page::QuickControls => quick_controls::demo(),
+            Page::Diagnostics => diagnostics::demo(),
             Page::Text | Page::Surface => Vec::new(),
         }
     }
