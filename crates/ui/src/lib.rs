@@ -55,6 +55,10 @@ mod tooltip;
 mod loading_indicator;
 mod feedback;
 mod virtual_list;
+mod list_item;
+mod setting_row;
+mod popover;
+mod select;
 mod interaction;
 mod motion;
 mod search_field;
@@ -77,6 +81,10 @@ pub use tooltip::Tooltip;
 pub use loading_indicator::LoadingIndicator;
 pub use feedback::{ConfirmDialog, Snackbar};
 pub use virtual_list::VirtualList;
+pub use list_item::ListItem;
+pub use setting_row::SettingRow;
+pub use popover::Popover;
+pub use select::{Select, SelectOption};
 pub use slider::Slider;
 pub use surface::Surface;
 pub use switch::Switch;
@@ -97,6 +105,10 @@ pub use theme::{
 /// use gpui::*;
 /// ```
 pub mod prelude {
+    pub use crate::{Select, SelectOption};
+    pub use crate::Popover;
+    pub use crate::SettingRow;
+    pub use crate::ListItem;
     pub use crate::VirtualList;
     pub use crate::{ConfirmDialog, Snackbar};
     pub use crate::LoadingIndicator;

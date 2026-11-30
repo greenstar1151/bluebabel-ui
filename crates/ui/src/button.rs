@@ -87,6 +87,7 @@ pub struct Button {
     size: ControlSize,
     full_width: bool,
     disabled: bool,
+    expanded: Option<bool>,
     accessibility_label: Option<SharedString>,
     accessibility_description: Option<SharedString>,
     focus_handle: Option<FocusHandle>,
@@ -108,6 +109,7 @@ impl Button {
             size: ControlSize::default(),
             full_width: false,
             disabled: false,
+            expanded: None,
             accessibility_label: None,
             accessibility_description: None,
             focus_handle: None,
@@ -154,6 +156,12 @@ impl Button {
     /// shows no hover, press or focus feedback and is skipped by Tab.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Reports whether the content this button opens is expanded.
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.expanded = Some(expanded);
         self
     }
 
@@ -282,6 +290,7 @@ impl RenderOnce for Button {
         gpui_base::Button::new(id)
             .track_focus(&focus_handle)
             .disabled(disabled)
+            .when_some(self.expanded, |button, expanded| button.aria_expanded(expanded))
             .when_some(name, |button, name| button.accessibility_label(name))
             .when_some(self.accessibility_description, |button, value| {
                 button.aria_description(value)
