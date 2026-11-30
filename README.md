@@ -153,11 +153,19 @@ cargo run
 
 The gallery window opens in the system's light or dark appearance. Text is set in [Pretendard](https://github.com/orioncactus/pretendard), which must be installed on the system.
 
+Open **Quick controls** to try the components together with simulated headphones or earbuds.
+
+```bash
+cargo run -- --page quick_controls
+```
+
+Choose a sample to see its battery levels and available noise modes. With delayed responses, request a mode change and disconnect before it completes to see which mode the sample last confirmed.
+
 The gallery takes these options:
 
 | Option | Effect |
 |---|---|
-| `--page <name>` | Opens the named page: `text`, `surface`, `button`, `button_group`, `switch`, `slider` or `battery`. |
+| `--page <name>` | Opens the named page: `text`, `surface`, `button`, `button_group`, `switch`, `slider`, `battery` or `quick_controls`. |
 | `--appearance light\|dark` | Uses the given appearance instead of following the system. |
 | `--exit-after <seconds>` | Quits after the given time. |
 | `--demo` | Plays the page's scripted input, which shows hover, press, keyboard focus, selection changes, quick toggles and drags without touching the window. |

@@ -8,6 +8,7 @@
 mod battery;
 mod button;
 mod button_group;
+mod quick_controls;
 mod slider;
 mod surface;
 mod switch;
@@ -26,11 +27,12 @@ pub enum Page {
     Switch,
     Slider,
     Battery,
+    QuickControls,
 }
 
 impl Page {
     /// Every page, in the order the page list shows them.
-    pub const ALL: [Page; 7] = [
+    pub const ALL: [Page; 8] = [
         Page::Text,
         Page::Surface,
         Page::Button,
@@ -38,6 +40,7 @@ impl Page {
         Page::Switch,
         Page::Slider,
         Page::Battery,
+        Page::QuickControls,
     ];
 
     /// The name `--page` takes.
@@ -50,6 +53,7 @@ impl Page {
             Page::Switch => "switch",
             Page::Slider => "slider",
             Page::Battery => "battery",
+            Page::QuickControls => "quick_controls",
         }
     }
 
@@ -63,6 +67,7 @@ impl Page {
             Page::Switch => "Switch",
             Page::Slider => "Slider",
             Page::Battery => "Battery",
+            Page::QuickControls => "Quick controls",
         }
     }
 
@@ -79,6 +84,7 @@ impl Page {
             Page::Switch => switch::build(cx),
             Page::Slider => slider::build(cx),
             Page::Battery => battery::build(cx),
+            Page::QuickControls => quick_controls::build(cx),
         }
     }
 
@@ -91,7 +97,7 @@ impl Page {
             Page::Switch => switch::demo(),
             Page::Slider => slider::demo(),
             Page::Battery => battery::demo(),
-            Page::Text | Page::Surface => Vec::new(),
+            Page::Text | Page::Surface | Page::QuickControls => Vec::new(),
         }
     }
 }
