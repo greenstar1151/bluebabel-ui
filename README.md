@@ -10,7 +10,138 @@ A component library for GPUI applications. It follows the shape and motion of th
 | `bluebabel-ui` | Exposes the tokens to GPUI as a global theme and holds the components built on it. |
 | `bluebabel-ui-gallery` | An executable that shows the components in one window. |
 
-The tokens define colour roles for light and dark appearance, a corner radius scale of 12, 20, 28 and 36 px, and the Material 3 Expressive spring values. Springs for position and size may overshoot their target and return; springs for colour and opacity never pass it.
+The tokens define colour roles for light and dark appearance, a corner radius scale of 12, 20, 28 and 36 px, a spacing scale on a 4 px grid, control sizes and state treatment, the geometry of surfaces, connected segments, the switch, the slider and the battery readout, and the Material 3 Expressive spring values. Springs for position and size may overshoot their target and return; springs for colour and opacity never pass it.
+
+## Using the library
+
+An application depends on this crate, on GPUI and on gpui-base, the latter two at the versions the workspace `Cargo.toml` pins:
+
+```toml
+[dependencies]
+bluebabel-ui = { path = "../bluebabel-ui/crates/ui" }
+gpui = { package = "gpui-pre", version = "=0.3.12" }
+gpui-base = "=0.9.1"
+```
+
+At startup it initialises gpui-base and installs a theme, and it opens each window with a `gpui_base::Root` around its own root view:
+
+```rust
+use bluebabel_ui::prelude::*;
+use gpui::*;
+
+fn start(cx: &mut App) {
+    gpui_base::init(cx);
+    bluebabel_ui::init(cx.window_appearance(), cx);
+    cx.open_window(WindowOptions::default(), |window, cx| {
+        let headset = cx.new(|cx| Headset::new(window, cx));
+        cx.new(|cx| gpui_base::Root::new(headset, window, cx))
+    })
+    .expect("the window opens");
+}
+```
+
+gpui-base binds Tab and Shift-Tab and `Root` handles them, so both are needed for keyboard traversal. Tab travels from the focused element: the view tracks a focus handle on its outermost element and gives it focus when the window opens, or Tab has nowhere to start from. `Theme::set_appearance` follows a change of the system appearance, and `Theme::set` installs tokens other than the defaults; both redraw every open window.
+
+The id of a component such as `Button`, `ButtonGroup`, `Switch`, `Slider` or `Battery` must be unique within its id scope: components with the same id share their focus and animation state.
+
+## Components
+
+| Name | Role |
+|---|---|
+| `Text` | A string set in the heading, title, body or label role. Tracking is −0.04 em for a string that contains Hangul and −0.4 px otherwise. The text stays on one line, ends with an ellipsis, or wraps. |
+| `Surface` | A container set apart by tone and rounded corners: an island on the window background, a group inside an island, or a surface floating over other content. Surfaces cast no shadow. |
+| `Button` | A push button with filled, tonal and text emphasis. The area that responds to the pointer is at least 44 px even when the visible container is smaller. |
+| `ButtonGroup` | A row of connected segments of which one is selected. The selected segment inverts the surface and is fully rounded; the others turn small corners towards their neighbours. It is a radio group: one tab stop, with the arrow keys, Home and End asking for another segment. |
+| `Switch` | A setting that is on or off, with an optional label that is part of the control. The thumb travels on a spring that keeps its velocity when the value changes again mid-way. |
+| `Slider` | A value chosen along a range, continuous or in steps, with optional stops and a value label in tabular numerals. A dot marks the end of the range. The handle stands at the value without easing; it reports every change while it is dragged and a commit when it is released. |
+| `Battery` | A display of one battery: its level as a number over a bar, with distinct treatments for charging, low, unknown and a level kept from an earlier connection. `BatteryRow` sets several side by side in equal columns. |
+
+Components are controlled: the caller owns each value, passes it in on every render and receives requested changes through callbacks.
+
+```rust
+use bluebabel_ui::prelude::*;
+use bluebabel_ui::{Surface, Text};
+use gpui::*;
+
+fn connection(cx: &mut Context<Headset>) -> impl IntoElement {
+    Surface::new()
+        .flex()
+        .flex_col()
+        .gap(cx.theme().space(Space::Medium))
+        .child(Text::title("Headset 01"))
+        .child(Text::body("Connected").muted())
+        .child(
+            Button::new("disconnect")
+                .label("Disconnect")
+                .variant(ButtonVariant::Filled)
+                .on_click(cx.listener(|headset, _, _, cx| headset.disconnect(cx))),
+        )
+}
+```
+
+GPUI has elements named `Text` and `Surface` too, so a module that glob-imports both crates names those two explicitly, as above.
+
+A choice and a setting follow the same pattern. The view keeps the value, and the handler receives the value the user asked for:
+
+```rust
+fn noise_control(&self, cx: &mut Context<Headset>) -> impl IntoElement {
+    ButtonGroup::new("noise-control")
+        .accessibility_label("Noise control")
+        .segment(Segment::new(Mode::Off, "Off"))
+        .segment(Segment::new(Mode::NoiseCancelling, "Noise cancelling"))
+        .segment(Segment::new(Mode::Ambient, "Ambient"))
+        .segment(Segment::new(Mode::Adaptive, "Adaptive").selectable(false))
+        .selected(self.mode)
+        .full_width()
+        .on_change(cx.listener(|headset, mode, _, cx| headset.set_mode(*mode, cx)))
+}
+
+fn auto_pause(&self, cx: &mut Context<Headset>) -> impl IntoElement {
+    Switch::new("auto-pause")
+        .label("Pause when a headphone is removed")
+        .checked(self.auto_pause)
+        .full_width()
+        .on_change(cx.listener(|headset, on, _, cx| headset.set_auto_pause(*on, cx)))
+}
+```
+
+A slider separates what it shows from what it settles on. `on_change` is called for every position while the handle is dragged and `on_commit` once when it is released, or after each keyboard step, so a device is written to once per gesture. The commit carries the value last passed to `on_change`; a view that declines or adjusts requests writes the value it kept instead:
+
+```rust
+fn ambient_level(&self, cx: &mut Context<Headset>) -> impl IntoElement {
+    Slider::new("ambient-level")
+        .accessibility_label("Ambient sound level")
+        .range(0.0..=20.0)
+        .step(1.0)
+        .stops()
+        .value(self.ambient_level)
+        .value_label(|level| format!("{level:.0}"))
+        .on_change(cx.listener(|headset, level, _, cx| headset.show_ambient_level(*level, cx)))
+        .on_commit(cx.listener(|headset, level, _, cx| headset.write_ambient_level(*level, cx)))
+}
+
+fn batteries(&self) -> impl IntoElement {
+    BatteryRow::new()
+        .battery(Battery::new("left").label("Left").level(self.left.level))
+        .battery(Battery::new("right").label("Right").level(self.right.level))
+        .battery(
+            Battery::new("case")
+                .label("Case")
+                .level(self.case.level)
+                .charging(self.case.charging),
+        )
+}
+```
+
+The slider's track runs from edge to edge of its box, and its handle stops short of each end by the same distance, so the focus outline of a handle at either end stays inside the edges the slider shares with the controls around it. Sliders stacked in a column end their tracks together when their value labels are given one width with `value_label_width`. A battery level is `None` while it is not known, which is shown as a dash and never as zero; `BatteryResolution` keeps a level that a device reports in tens or in a few buckets from being written with more precision than it has.
+
+A segment that is not selectable stands for a value the application can report but not set. It is shown as selected while it is the current value; once the user chooses another segment it is dimmed and cannot be chosen again. Arrow keys stop at the ends of a group instead of wrapping around, because choosing a segment takes effect at once. An arrow key moves focus to the segment it asks for straight away; the segment is drawn selected when the view passes its value back. In a group whose segments come and go while it is shown, give each segment an `id`, so that focus stays with the option and not with its position.
+
+Controls that fill their container on request have `full_width()`; a slider and a battery row always fill it. The keyboard focus outline is painted up to 6 px outside a control's box without taking space, so a container that clips its content leaves that much room around the controls at its edge.
+
+`Text` paints its glyphs itself, so its text cannot be selected. Text inside a control is announced by the control as its accessible name; standalone text is exposed to assistive technology once it is given an `id`, as a heading in the heading role and as a label otherwise. A slider has no text of its own and takes its name from `accessibility_label`; the text of its value label is exposed beside it. A control rendered without a name panics in a debug build. A battery readout reports a name, "Left battery", and its level and state as a value, "12 percent, low". Both are English by default: `accessibility_label` replaces the name, and `describe` receives the reading and returns the words for the value in another language.
+
+Motion follows the system's reduced-motion setting: when it is on, every change takes its final state immediately. gpui-base reads the setting when it initialises. On macOS and Windows a change made while the application runs is picked up by calling `gpui_base::apply_system_reduce_motion`, which an application that stays open for long does when it shows a window or popover.
 
 ## Running
 
@@ -20,6 +151,22 @@ cargo run
 
 The gallery window opens in the system's light or dark appearance. Text is set in [Pretendard](https://github.com/orioncactus/pretendard), which must be installed on the system.
 
+The gallery takes these options:
+
+| Option | Effect |
+|---|---|
+| `--page <name>` | Opens the named page: `text`, `surface`, `button`, `button_group`, `switch`, `slider` or `battery`. |
+| `--appearance light\|dark` | Uses the given appearance instead of following the system. |
+| `--exit-after <seconds>` | Quits after the given time. |
+| `--demo` | Plays the page's scripted input, which shows hover, press, keyboard focus, selection changes, quick toggles and drags without touching the window. |
+| `--capture <file.png>` | Saves what the window shows as a PNG: once when `--exit-after` ends, and as `<file>-<step>.png` at each capture step of `--demo`. |
+
+`--capture` renders the frame to a texture inside the process instead of reading the screen, so it works while the window is covered or the session is locked. The renderer entry point it uses belongs to GPUI's test support, which the `capture` feature turns on:
+
+```bash
+cargo run --features capture -- --page button --appearance dark --demo --exit-after 18 --capture button.png
+```
+
 Run the tests with:
 
 ```bash
@@ -28,7 +175,7 @@ cargo test --workspace
 
 ## GPUI version
 
-GPUI is distributed as `gpui-pre`, a crate of snapshots of the Zed repository, and each `gpui-kit` release is pinned to exactly one snapshot. The API may differ between snapshots, so the workspace `Cargo.toml` names both crates with exact versions that belong together. Change the two entries together when moving to a newer version.
+GPUI is distributed as `gpui-pre`, a crate of snapshots of the Zed repository, and each `gpui-kit` and `gpui-base` release is pinned to exactly one snapshot. The API may differ between snapshots, so the workspace `Cargo.toml` names GPUI, its platform backend, `gpui-base` and `gpui-kit` with exact versions that belong together. Change these entries together when moving to a newer version.
 
 ## License
 
