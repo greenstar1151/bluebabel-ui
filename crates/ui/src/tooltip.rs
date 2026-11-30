@@ -5,9 +5,9 @@ use std::time::Duration;
 use gpui::{
     AnyElement, App, AppContext, Bounds, Context, ElementId, Entity, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, Window, canvas, div, px,
+    StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, canvas, div, px,
 };
-use gpui_base::{TooltipOverlay, TooltipRequest};
+use gpui_base::{Placement, TooltipOverlay, TooltipRequest};
 
 use crate::{Radius, Space, Text, Theme, interaction};
 
@@ -38,6 +38,7 @@ struct Trigger {
     description: SharedString,
     bounds: Option<Bounds<Pixels>>,
     hovered: bool,
+    over_bubble: bool,
     keyboard: bool,
     dismissed: bool,
     _events: [Subscription; 3],
@@ -55,7 +56,7 @@ impl Trigger {
         });
         let focus_out = cx.on_focus_out(&focus, window, |this, _, window, cx| {
             this.keyboard = false;
-            if !this.hovered {
+            if !this.hovered && !this.over_bubble {
                 this.hide(cx);
             } else if !this.dismissed {
                 this.show(window, cx);
@@ -73,43 +74,68 @@ impl Trigger {
             description,
             bounds: None,
             hovered: false,
+            over_bubble: false,
             keyboard: false,
             dismissed: false,
             _events: [focus_in, focus_out, escape],
         }
     }
 
-    fn show(&self, window: &mut Window, cx: &mut App) {
+    fn show(&self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(bounds) = self.bounds else { return };
-        let description = self.description.clone();
-        let request = TooltipRequest::new(bounds, move |_, cx| {
-            cx.new(|_| Bubble(description.clone())).into()
-        });
+        let trigger = cx.weak_entity();
+        let bubble = cx.new(|_| Bubble { description: self.description.clone(), trigger });
+        let request = TooltipRequest::new(bounds, move |_, _| bubble.clone().into())
+            .with_placement(Placement::Bottom);
         let request = if self.keyboard { request.with_show_delay(Duration::ZERO) } else { request };
         self.overlay.update(cx, |overlay, cx| overlay.request_show(request, window, cx));
     }
 
     fn hide(&mut self, cx: &mut App) {
         self.dismissed = true;
+        self.over_bubble = false;
         self.overlay.update(cx, |overlay, cx| overlay.hide(cx));
     }
 }
 
-struct Bubble(SharedString);
+struct Bubble {
+    description: SharedString,
+    trigger: WeakEntity<Trigger>,
+}
 
 impl Render for Bubble {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
         let palette = theme.palette();
-        gpui_base::Tooltip::new("tooltip-bubble")
+        let trigger = self.trigger.clone();
+        let bubble = gpui_base::Tooltip::new("tooltip-bubble")
             .max_w((window.viewport_size().width - px(16.)).min(px(280.)).max(px(1.)))
             .rounded(theme.radius(Radius::Small))
             .bg(palette.on_surface)
             .px(theme.space(Space::Medium))
             .py(theme.space(Space::Small))
             .child(
-                Text::label(self.0.clone()).id("tooltip-description").color(palette.surface).wrap(),
-            )
+                Text::label(self.description.clone())
+                    .id("tooltip-description")
+                    .color(palette.surface)
+                    .wrap(),
+            );
+        div()
+            .id("tooltip-hover")
+            .on_hover(move |hovered, window, cx| {
+                let _ = trigger.update(cx, |this, cx| {
+                    if this.dismissed || this.over_bubble == *hovered {
+                        return;
+                    }
+                    this.over_bubble = *hovered;
+                    if *hovered {
+                        this.show(window, cx);
+                    } else if !this.hovered && !this.keyboard {
+                        this.overlay.update(cx, |overlay, cx| overlay.request_hide(window, cx));
+                    }
+                });
+            })
+            .child(bubble)
     }
 }
 
@@ -143,7 +169,7 @@ impl RenderOnce for Tooltip {
                     if *hovered {
                         this.dismissed = false;
                         this.show(window, cx);
-                    } else if !this.keyboard {
+                    } else if !this.keyboard && !this.over_bubble {
                         this.overlay.update(cx, |overlay, cx| overlay.request_hide(window, cx));
                     }
                 });
@@ -216,6 +242,11 @@ mod tests {
         stage.cx.executor().advance_clock(Duration::from_secs(1));
         stage.cx.run_until_parked();
         assert!(shown(&mut stage));
+        let trigger = measured(&bounds);
+        stage.move_to(point(trigger.center().x, trigger.bottom() + px(10.)));
+        stage.cx.executor().advance_clock(Duration::from_secs(1));
+        stage.cx.run_until_parked();
+        assert!(shown(&mut stage), "the tooltip stays open while reading it");
         stage.key("escape");
         assert!(!shown(&mut stage));
         stage.move_to(point(px(400.), px(250.)));
