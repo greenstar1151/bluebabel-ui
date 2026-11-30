@@ -161,6 +161,12 @@ cargo run -- --page quick_controls
 
 Choose a sample to see its battery levels and available noise modes. With delayed responses, request a mode change and disconnect before it completes to see which mode the sample last confirmed.
 
+To replay a delayed confirmation, an interrupted request, and a keyboard mode change on the earbuds:
+
+```bash
+cargo run -- --page quick_controls --demo
+```
+
 The gallery takes these options:
 
 | Option | Effect |

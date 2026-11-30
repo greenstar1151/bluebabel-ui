@@ -9,12 +9,37 @@ use bluebabel_ui::{Surface, Text};
 use gpui_kit::*;
 
 use self::model::{Mode, QuickControls, Response, Sample};
-use crate::scaffold;
+use crate::{
+    demo::{self, Step},
+    scaffold,
+};
 
 const REPLY_DELAY: Duration = Duration::from_secs(3);
 
 pub fn build(cx: &mut App) -> AnyView {
     cx.new(|_| Page { controls: QuickControls::default() }).into()
+}
+
+/// Completes one delayed change, interrupts another, then changes the
+/// earbuds' mode with the keyboard.
+pub fn demo() -> Vec<Step> {
+    let click = |name, fraction| [Step::PressAt(name, fraction), Step::Release, Step::Wait(200)];
+    let reply = Step::Wait(REPLY_DELAY.as_millis() as u64 + 250);
+    let mut steps = vec![Step::Wait(800)];
+    steps.extend(click("response", 0.75));
+    steps.extend(click("modes", 0.86));
+    steps.extend([Step::Capture("pending"), reply, Step::Capture("confirmed")]);
+    steps.extend(click("modes", 0.45));
+    steps.extend(click("connection", 0.5));
+    steps.extend([reply, Step::Capture("interrupted")]);
+    steps.extend(click("connection", 0.5));
+    steps.push(Step::Capture("reconnected"));
+    steps.extend(click("sample", 0.75));
+    steps.push(Step::Capture("earbuds"));
+    steps.extend(click("response", 0.25));
+    steps.extend(click("modes", 0.55));
+    steps.extend([Step::Key("right"), Step::Wait(250), Step::Capture("earbuds-confirmed")]);
+    steps
 }
 
 struct Page {
@@ -112,7 +137,7 @@ impl Page {
                     .flex_col()
                     .gap(px(space.extra_small))
                     .child(Text::title("Noise mode").id("mode-title"))
-                    .child(modes)
+                    .child(demo::target("modes", modes))
                     .child(
                         div()
                             .id("mode-status")
@@ -176,9 +201,9 @@ impl Page {
             .gap(px(space.medium))
             .py(px(space.small))
             .child(Text::title("Simulation").id("simulation-title"))
-            .child(field("Sample device", samples.into_any_element()))
-            .child(field("Response time", responses.into_any_element()))
-            .child(div().flex().child(connection))
+            .child(field("Sample device", demo::target("sample", samples).into_any_element()))
+            .child(field("Response time", demo::target("response", responses).into_any_element()))
+            .child(div().flex().child(demo::target("connection", connection)))
     }
 }
 

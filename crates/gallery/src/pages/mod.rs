@@ -97,7 +97,8 @@ impl Page {
             Page::Switch => switch::demo(),
             Page::Slider => slider::demo(),
             Page::Battery => battery::demo(),
-            Page::Text | Page::Surface | Page::QuickControls => Vec::new(),
+            Page::QuickControls => quick_controls::demo(),
+            Page::Text | Page::Surface => Vec::new(),
         }
     }
 }
