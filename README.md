@@ -14,7 +14,7 @@ The tokens define colour roles for light and dark appearance, a corner radius sc
 
 ## Using the library
 
-An application depends on this crate, on GPUI and on gpui-base, the latter two at the versions the workspace `Cargo.toml` pins:
+Use a path dependency for a local checkout or a Git dependency pinned to a commit. The path below is relative to the application's `Cargo.toml`. The GPUI and gpui-base versions match the library's workspace.
 
 ```toml
 [dependencies]
@@ -86,7 +86,7 @@ fn connection(cx: &mut Context<Headset>) -> impl IntoElement {
 }
 ```
 
-GPUI has elements named `Text` and `Surface` too, so a module that glob-imports both crates names those two explicitly, as above.
+GPUI also exports `Menu`, `MenuItem`, `Surface` and `Text`. When using both glob imports, explicitly import each of those names that the module uses, as the example does for `Surface` and `Text`.
 
 A choice and a setting follow the same pattern. The view keeps the value, and the handler receives the value the user asked for:
 
