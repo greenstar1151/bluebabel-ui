@@ -1,8 +1,7 @@
 //! Design tokens as plain data.
 //!
-//! This crate has no GPUI dependency, so tokens can be tested headless and
-//! generated from an external design system. Values are in logical pixels and
-//! milliseconds; colours are 0xRRGGBB.
+//! The tokens can be used and tested without opening a window. Dimensions
+//! are in logical pixels, durations in milliseconds and colours in 0xRRGGBB.
 
 /// The neutral colour roles of one appearance.
 ///
