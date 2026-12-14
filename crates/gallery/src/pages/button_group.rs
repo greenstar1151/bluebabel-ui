@@ -1,4 +1,4 @@
-//! The Button group page: selection, states, widths and a compact popover.
+//! The Button group page: selection, states, widths and a narrow popover.
 
 use bluebabel_ui::prelude::*;
 use bluebabel_ui::{Surface, Text};
@@ -348,13 +348,26 @@ impl Page {
                     .child(Text::title("Headset 01").truncate())
                     .child(Text::label("Connected · 연결됨").muted()),
             )
-            .child(setting(
-                "Noise control",
-                ButtonGroup::new("popover")
-                    .segments(english_modes())
-                    .selected(self.popover)
-                    .on_change(Self::choose(|page| &mut page.popover, cx)),
-            ))
+            // Four labels do not fit side by side at this width.
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(theme.space(Space::ExtraSmall))
+                    .child(Text::label("Noise control").muted())
+                    .child(
+                        ButtonGroup::new("popover")
+                            .accessibility_label("Noise control")
+                            .segments(
+                                [Mode::Off, Mode::NoiseCancelling, Mode::Ambient, Mode::Adaptive]
+                                    .map(|mode| Segment::new(mode, mode.english())),
+                            )
+                            .selected(self.popover)
+                            .columns(2)
+                            .full_width()
+                            .on_change(Self::choose(|page| &mut page.popover, cx)),
+                    ),
+            )
             .child(setting(
                 "소음 제어",
                 ButtonGroup::new("popover-korean")
