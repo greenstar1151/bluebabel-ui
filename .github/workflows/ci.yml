@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025, ubuntu-24.04]
+        os: [macos-26, windows-2025, ubuntu-26.04]
     env:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: '0'
