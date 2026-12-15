@@ -11,6 +11,7 @@ mod button_group;
 mod diagnostics;
 mod feedback;
 mod quick_controls;
+mod scroll_area;
 mod slider;
 mod surface;
 mod switch;
@@ -24,6 +25,7 @@ use crate::demo::Step;
 pub enum Page {
     Text,
     Surface,
+    ScrollArea,
     Button,
     ButtonGroup,
     Switch,
@@ -36,9 +38,10 @@ pub enum Page {
 
 impl Page {
     /// Every page, in the order the page list shows them.
-    pub const ALL: [Page; 10] = [
+    pub const ALL: [Page; 11] = [
         Page::Text,
         Page::Surface,
+        Page::ScrollArea,
         Page::Button,
         Page::ButtonGroup,
         Page::Switch,
@@ -54,6 +57,7 @@ impl Page {
         match self {
             Page::Text => "text",
             Page::Surface => "surface",
+            Page::ScrollArea => "scroll_area",
             Page::Button => "button",
             Page::ButtonGroup => "button_group",
             Page::Switch => "switch",
@@ -70,6 +74,7 @@ impl Page {
         match self {
             Page::Text => "Text",
             Page::Surface => "Surface",
+            Page::ScrollArea => "Scroll area",
             Page::Button => "Button",
             Page::ButtonGroup => "Button group",
             Page::Switch => "Switch",
@@ -89,6 +94,7 @@ impl Page {
         match self {
             Page::Text => text::build(cx),
             Page::Surface => surface::build(cx),
+            Page::ScrollArea => scroll_area::build(cx),
             Page::Button => button::build(cx),
             Page::ButtonGroup => button_group::build(cx),
             Page::Switch => switch::build(cx),
@@ -104,6 +110,7 @@ impl Page {
     /// that has none.
     pub fn demo(self) -> Vec<Step> {
         match self {
+            Page::ScrollArea => scroll_area::demo(),
             Page::Button => button::demo(),
             Page::ButtonGroup => button_group::demo(),
             Page::Switch => switch::demo(),
