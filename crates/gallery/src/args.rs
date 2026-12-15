@@ -9,8 +9,9 @@ use crate::pages::Page;
 pub const USAGE: &str = "\
 usage: bluebabel-ui-gallery [options]
 
-  --page <name>             page to open: text, surface, button, button_group,
-                            switch, slider, battery, quick_controls, diagnostics, feedback (default: text)
+  --page <name>             page to open: text, surface, scroll_area, button,
+                            button_group, switch, slider, battery, quick_controls,
+                            diagnostics, feedback (default: text)
   --appearance light|dark   fix the appearance instead of following the system
   --exit-after <seconds>    quit after this long
   --demo                    play the page's scripted input

@@ -33,6 +33,9 @@ pub enum Step {
     Release,
     /// Move the pointer out of the window.
     Leave,
+    /// Scroll vertically by this many logical pixels at the centre of a target.
+    /// Negative deltas scroll towards later content.
+    Scroll(&'static str, f32),
     /// Press and release a key, named as in a keymap (`"tab"`, `"shift-tab"`).
     Key(&'static str),
     /// Save the window under this name when `--capture` is given.
@@ -153,6 +156,15 @@ fn dispatch(step: Step, window: &mut Window, cx: &mut App) {
             window.dispatch_event(PlatformInput::MouseUp(event), cx);
         }
         Step::Leave => move_to(point(px(-1.), px(-1.)), window, cx),
+        Step::Scroll(name, delta_y) => {
+            let position = point_in(name, 0.5, cx);
+            let event = ScrollEvent {
+                position,
+                delta: ScrollDelta::Pixels(point(px(0.), px(delta_y))),
+                ..Default::default()
+            };
+            window.dispatch_event(PlatformInput::Scroll(event), cx);
+        }
         Step::Capture(name) => {
             cx.default_global::<Captured>().0 = Some(name);
             // The name is drawn by the window's root view.

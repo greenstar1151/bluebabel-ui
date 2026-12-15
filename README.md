@@ -10,7 +10,7 @@ A component library for GPUI applications. It follows the shape and motion of th
 | `bluebabel-ui` | Exposes the tokens to GPUI as a global theme and holds the components built on it. |
 | `bluebabel-ui-gallery` | An executable that shows the components in one window. |
 
-The tokens define colour roles for light and dark appearance, a corner radius scale of 12, 20, 28 and 36 px, a spacing scale on a 4 px grid, control sizes and state treatment, the geometry of surfaces, connected segments, the switch, the slider and the battery readout, and the Material 3 Expressive spring values. Springs for position and size may overshoot their target and return; springs for colour and opacity never pass it.
+The tokens define colour roles for light and dark appearance, a corner radius scale of 12, 20, 28 and 36 px, a spacing scale on a 4 px grid, control sizes and state treatment, the geometry of surfaces, connected segments, the switch, the slider, the battery readout and overlay scrollbars, and the Material 3 Expressive spring values. Springs for position and size may overshoot their target and return; springs for colour and opacity never pass it.
 
 ## Using the library
 
@@ -50,6 +50,7 @@ The id of a component such as `Button`, `ButtonGroup`, `Switch`, `Slider` or `Ba
 |---|---|
 | `Text` | A string set in the heading, title, body or label role. Tracking is −0.04 em for a string that contains Hangul and −0.4 px otherwise. The text stays on one line, ends with an ellipsis, or wraps. |
 | `Surface` | A container set apart by tone and rounded corners: an island on the window background, a group inside an island, or a surface floating over other content. Surfaces cast no shadow. |
+| `ScrollArea` | A vertically scrolling viewport with a slim overlay thumb along its trailing edge. The thumb appears while scrolling or when hovering the trailing edge, widens and strengthens when hovered or dragged, fades out when idle, and stays absent without overflow. Padding scrolls with the content, and top and bottom track insets keep the thumb clear of overlays or rounded corners. |
 | `Button` | A push button with filled, tonal and text emphasis. The area that responds to the pointer is at least 44 px even when the visible container is smaller. |
 | `ButtonGroup` | Connected segments of which one is selected, side by side or, for a narrow container, in rows of a set number of columns. The selected segment inverts the surface and is fully rounded; the others turn small corners towards their neighbours. It is a radio group: one tab stop, with the arrow keys, Home and End asking for another segment. |
 | `Switch` | A setting that is on or off, with an optional label that is part of the control. The thumb travels on a spring that keeps its velocity when the value changes again mid-way. |
@@ -187,7 +188,7 @@ The gallery takes these options:
 
 | Option | Effect |
 |---|---|
-| `--page <name>` | Opens the named page: `text`, `surface`, `button`, `button_group`, `switch`, `slider`, `battery`, `quick_controls`, `diagnostics` or `feedback`. |
+| `--page <name>` | Opens the named page: `text`, `surface`, `scroll_area`, `button`, `button_group`, `switch`, `slider`, `battery`, `quick_controls`, `diagnostics` or `feedback`. |
 | `--appearance light\|dark` | Uses the given appearance instead of following the system. |
 | `--exit-after <seconds>` | Quits after the given time. |
 | `--demo` | Plays the page's scripted input, which shows hover, press, keyboard focus, selection changes, quick toggles and drags without touching the window. |
