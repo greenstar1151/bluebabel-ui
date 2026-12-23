@@ -50,34 +50,41 @@ fn main() {
             ..Default::default()
         };
         let follow_system = args.appearance.is_none();
-        let (window, _) = gpui_kit::open_window(options, cx, |window, cx| {
-            cx.new(|cx| Shell::new(args.page, follow_system, window, cx))
-        })
-        .expect("failed to open the gallery window");
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();
             }
         })
         .detach();
-        cx.activate(true);
-
-        if let Some(path) = args.capture
-            && let Err(message) = capture::enable(path, window, cx)
-        {
-            eprintln!("{message}");
-            std::process::exit(2);
-        }
-        if args.demo {
-            demo::play(window, args.page.demo(), cx);
-        }
-        if let Some(seconds) = args.exit_after {
-            cx.spawn(async move |cx| {
-                cx.background_executor().timer(Duration::from_secs_f32(seconds)).await;
-                window.update(cx, |_, window, cx| capture::snapshot(None, window, cx)).ok();
-                cx.update(|cx| cx.quit());
-            })
-            .detach();
-        }
+        let opened = gpui_kit::open_window(options, cx, move |window, cx| {
+            cx.new(|cx| Shell::new(args.page, follow_system, window, cx))
+        });
+        cx.spawn(async move |cx| {
+            let (window, _) = opened.await.expect("failed to open the gallery window");
+            cx.update(|cx| start(window, args, cx));
+        })
+        .detach();
     });
+}
+
+/// Brings the opened window forward and starts what the arguments ask of it.
+fn start(window: AnyWindowHandle, args: Args, cx: &mut App) {
+    cx.activate(true);
+    if let Some(path) = args.capture
+        && let Err(message) = capture::enable(path, window, cx)
+    {
+        eprintln!("{message}");
+        std::process::exit(2);
+    }
+    if args.demo {
+        demo::play(window, args.page.demo(), cx);
+    }
+    if let Some(seconds) = args.exit_after {
+        cx.spawn(async move |cx| {
+            cx.background_executor().timer(Duration::from_secs_f32(seconds)).await;
+            window.update(cx, |_, window, cx| capture::snapshot(None, window, cx)).ok();
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    }
 }

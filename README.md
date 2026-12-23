@@ -19,8 +19,8 @@ Use a path dependency for a local checkout or a Git dependency pinned to a commi
 ```toml
 [dependencies]
 bluebabel-ui = { path = "../bluebabel-ui/crates/ui" }
-gpui = { package = "gpui-pre", version = "=0.3.12" }
-gpui-base = "=0.9.1"
+gpui = "=0.3.0"
+gpui-base = "=1.1.0"
 ```
 
 At startup it initialises gpui-base and installs a theme, and it opens each window with a `gpui_base::Root` around its own root view:
@@ -36,11 +36,11 @@ fn start(cx: &mut App) {
         let headset = cx.new(|cx| Headset::new(window, cx));
         cx.new(|cx| gpui_base::Root::new(headset, window, cx))
     })
-    .expect("the window opens");
+    .detach_and_log_err(cx);
 }
 ```
 
-gpui-base binds Tab and Shift-Tab and `Root` handles them, so both are needed for keyboard traversal. Tab travels from the focused element: the view tracks a focus handle on its outermost element and gives it focus when the window opens, or Tab has nowhere to start from. `Theme::set_appearance` follows a change of the system appearance, and `Theme::set` installs tokens other than the defaults; both redraw every open window.
+gpui-base binds Tab and Shift-Tab and `Root` handles them, so both are needed for keyboard traversal. Tab moves focus from the focused element to the next control. When nothing has focus, Tab goes to the first and Shift-Tab to the last, so no initial focus is needed. `Theme::set_appearance` follows a change of the system appearance, and `Theme::set` installs tokens other than the defaults; both redraw every open window.
 
 The id of a component such as `Button`, `ButtonGroup`, `Switch`, `Slider` or `Battery` must be unique within its id scope: components with the same id share their focus and animation state.
 
@@ -208,7 +208,7 @@ cargo test --workspace
 
 ## GPUI version
 
-GPUI is distributed as `gpui-pre`, a crate of snapshots of the Zed repository, and each `gpui-kit` and `gpui-base` release is pinned to exactly one snapshot. The API may differ between snapshots, so the workspace `Cargo.toml` names GPUI, its platform backend, `gpui-base` and `gpui-kit` with exact versions that belong together. Change these entries together when moving to a newer version.
+GPUI is the `gpui` crate on crates.io, developed at https://github.com/zed-industries/gpui. Because GPUI is before 1.0, releases may change its API, and every `gpui-kit` and `gpui-base` release requires exactly one GPUI version. The workspace `Cargo.toml` therefore names `gpui`, `gpui-base` and `gpui-kit` with exact versions that belong together. Change these entries together when moving to a later version. An application that uses the library names the same versions of `gpui` and `gpui-base`.
 
 ## License
 

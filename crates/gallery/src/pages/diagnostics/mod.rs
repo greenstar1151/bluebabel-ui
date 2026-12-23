@@ -252,10 +252,10 @@ impl Render for Diagnostics {
 mod tests {
     use super::Diagnostics;
     use bluebabel_ui::Appearance;
-    use gpui::{AppContext, Context, Entity, Focusable, TestAppContext};
     use gpui_kit::base::Root;
+    use gpui_kit::{AppContext, Context, Entity, Focusable, TestAppContext};
 
-    #[gpui::test]
+    #[gpui_kit::test]
     fn typed_query_drives_the_list_and_the_clipboard(cx: &mut TestAppContext) {
         cx.update(|cx| {
             gpui_kit::init(cx);
