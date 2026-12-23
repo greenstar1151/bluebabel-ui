@@ -13,16 +13,13 @@ publish = false
 bluebabel-ui-tokens = { path = "crates/tokens" }
 bluebabel-ui = { path = "crates/ui" }
 
-# GPUI reaches crates.io as `gpui-pre` snapshots of Zed's crate, and each
-# gpui-kit release pins one snapshot exactly. All three are named here with
-# exact versions that belong together, so a version bump is one edit and Cargo
-# resolves a single GPUI. gpui-base is the behaviour layer the components are
-# built on; it shares its version with gpui-kit. gpui-kit without default
+# Each gpui-kit release pins one GPUI release exactly. All three are named here
+# with exact versions that belong together, so a version bump is one edit and
+# Cargo resolves a single GPUI. gpui-base is the behaviour layer the components
+# are built on; it shares its version with gpui-kit. gpui-kit without default
 # features is GPUI, the platform backend and gpui-base, without the styled
-# component set.
-gpui = { package = "gpui-pre", version = "=0.3.12" }
-gpui-base = { version = "=0.9.1" }
-gpui-kit = { version = "=0.9.1", default-features = false }
-# The platform backend gpui-kit opens windows with. Named only so that the
-# gallery can turn on its offscreen renderer; it moves with the GPUI snapshot.
-gpui-platform = { package = "gpui-pre-platform", version = "=0.3.12" }
+# component set. Its `gpui-pre` feature selects the `gpui` crate as the engine,
+# as opposed to `gpui-fast`.
+gpui = "=0.3.0"
+gpui-base = "=1.1.0"
+gpui-kit = { version = "=1.1.0", default-features = false, features = ["gpui-pre", "x11"] }

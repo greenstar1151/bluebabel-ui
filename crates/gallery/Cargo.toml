@@ -9,13 +9,8 @@ publish.workspace = true
 [dependencies]
 bluebabel-ui.workspace = true
 gpui-kit.workspace = true
-gpui = { workspace = true, optional = true, features = ["test-support"] }
-gpui-platform = { workspace = true, optional = true, features = ["test-support"] }
 
 [features]
 # Enables `--capture`, which renders the window to a PNG inside the process.
-# The offscreen renderer entry point is part of GPUI's test support, which is
-# switched on in GPUI and its platform backend directly: gpui-kit's own
-# `test-support` feature also names an alternative GPUI engine whose pinned
-# dependencies conflict with this workspace's lockfile.
-capture = ["dep:gpui", "dep:gpui-platform"]
+# The offscreen renderer entry point is part of GPUI's test support.
+capture = ["gpui-kit/test-support"]
